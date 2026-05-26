@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TechNova Digital · Actividad Evaluativa 6</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght=500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;background:#000;color:#c8ffd0;font-family:'Share Tech Mono',monospace;overflow:hidden}
+  canvas#matrix{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+  .vignette{position:fixed;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,.25) 0%,rgba(0,0,0,.85) 85%);z-index:1;pointer-events:none}
+  .deck{position:fixed;inset:0;z-index:2}
+  .slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:4vh 5vw;opacity:0;transform:scale(.98);transition:opacity .6s ease,transform .6s ease;pointer-events:none;overflow:hidden}
+  .slide.active{opacity:1;transform:scale(1);pointer-events:auto}
+
+  /* ESTILO BASE DE LA TARJETA */
+  .card{width:100%;max-width:1400px;max-height:92vh;border:2px solid rgba(0,255,90,.65);background:#000000;border-radius:16px;box-shadow:0 0 30px rgba(0,255,90,.15);overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .card::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#00ff66,transparent)}
+  
+  /* CONFIGURACIÓN DE FONDOS EXTRAS */
+  .bg-ejercicio01 { background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.5)), url('imagen_ventas.png.jpg') !important; background-size: cover !important; background-position: center !important; border-color: #00ff66 !important; }
+  .bg-ejercicio02 { background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.5)), url('imagen_inventario.png.jpg') !important; background-size: cover !important; background-position: center !important; border-color: #d4ff00 !important; }
+  .bg-ejercicio03 { background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.5)), url('imagen_rrhh.png.jpg') !important; background-size: cover !important; background-position: center !important; border-color: #00d9ff !important; }
+  .bg-ejercicio04 { background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.5)), url('imagen_academico.png.jpg') !important; background-size: cover !important; background-position: center !important; border-color: #cc00ff !important; }
+  .bg-ejercicio05 { background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.5)), url('imagen_facturacion.png.jpg') !important; background-size: cover !important; background-position: center !important; border-color: #ff9900 !important; }
+  .bg-ejercicio06 { background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.5)), url('imagen_finanzas.png.jpg') !important; background-size: cover !important; background-position: center !important; border-color: #00ff66 !important; }
+  .bg-ejercicio07 { background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.5)), url('imagen_clientes.png.jpg') !important; background-size: cover !important; background-position: center !important; border-color: #00d9ff !important; }
+  .bg-ejercicio08 { background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.5)), url('imagen_produccion.png.jpg') !important; background-size: cover !important; background-position: center !important; border-color: #d4ff00 !important; }
+  .bg-ejercicio09 { background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.5)), url('imagen_ranking.png.jpg') !important; background-size: cover !important; background-position: center !important; border-color: #00ff66 !important; }
+  .bg-ejercicio10 { background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.5)), url('imagen_erp.png.jpg') !important; background-size: cover !important; background-position: center !important; border-color: #ff9900 !important; }
+  
+  /* CONTENEDOR FINAL QUE SOPORTA EL FONDOS DE PANTALLA COMPLETA */                                                                                                                                                                                                                                                                                                                                                                                                                                                   
+  .slide-final {
+    padding: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    position: absolute;
+    inset: 0;
+  }
+  .video-background {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100vw;
+    height: 100vh;
+    object-fit: cover;
+    transform: translate(-50%, -50%);
+    z-index: 1;
+  }
+  .video-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.75));
+    z-index: 2;
+  }
+  .content-final {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    width: 100%;
+    height: 100%;
+    padding: 0 10vw;
+  }
+
+  .hero-slide .card{text-align:center;padding:6vh 4vw;align-items:center;justify-content:center}
+  .brand{font-family:'Orbitron',sans-serif;letter-spacing:.6em;text-transform:uppercase;color:#8fffb2;font-size:0.85rem;opacity:0.9}
+  h1{font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(2.2rem,6vw,4rem);color:#00ff66;text-shadow:0 0 12px #00ff66,0 0 30px rgba(0,255,90,.4);margin:18px 0 14px;letter-spacing:.04em}
+  h2{font-family:'Orbitron',sans-serif;font-weight:500;font-size:clamp(1rem,2.2vw,1.4rem);color:#9effb6;letter-spacing:.18em}
+  .meta{margin-top:30px;color:#7CFFA0;letter-spacing:.12em;font-size:1rem}
+  .blink::after{content:"_";animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  .topic{display:grid;grid-template-columns:1fr;height:100%}
+  .topic .body{padding:4vh 4vw;display:flex;flex-direction:column;justify-content:flex-start;gap:15px;overflow-y:auto}
+  
+  .num{font-family:'Orbitron',sans-serif;letter-spacing:.4em;color:#00ff66;border-bottom:1px dashed rgba(0,255,90,.3);padding-bottom:4px;display:inline-block;font-size:.85rem}
+  .topic h3{font-family:'Orbitron',sans-serif;font-weight:700;font-size:clamp(1.2rem,2.2vw,1.8rem);color:#c6ffd6;text-shadow:0 0 8px rgba(0,255,90,.5);line-height:1.15;border-bottom:1px solid rgba(0,255,90,.2);padding-bottom:10px}
+  
+  .data-container { display: flex; flex-direction: column; gap: 15px; margin-top: 5px; }
+  .cyber-table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 0.95rem; background: rgba(0, 12, 5, 0.4); }
+  .cyber-table th { background: rgba(0, 255, 90, 0.15); color: #00ff66; padding: 10px; text-align: left; border: 1px solid #00ff66; box-shadow: 0 0 10px rgba(0, 255, 90, 0.1); font-family: 'Orbitron', sans-serif; font-size: 0.8rem; }
+  .cyber-table td { padding: 10px; border: 1px solid rgba(0,255,90,0.2); color: #ffffff; }
+  .cyber-table tr:nth-child(even) { background: rgba(0,255,90,0.03); }
+  
+  .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 5px; }
+  
+  .metric-card { background: transparent; border: none; border-bottom: 2px solid #00ff66; border-radius: 0px; padding: 12px 4px; transition: all 0.3s ease; }
+  .metric-card:hover { border-bottom-color: #7CFFA0; box-shadow: 0 4px 12px rgba(0,255,90,.15); transform: translateY(-2px); }
+  .metric-card .label { font-size: 0.75rem; color: #9effb6; text-transform: uppercase; letter-spacing: 0.05em; }
+  .metric-card .val { font-size: 1.15rem; color: #00ff66; font-weight: bold; margin-top: 4px; font-family: 'Orbitron', sans-serif; }
+
+  @keyframes alert-pulse {
+    0% { opacity: 0.4; text-shadow: 0 0 2px #ff3333; }
+    50% { opacity: 1; text-shadow: 0 0 10px #ff3333, 0 0 20px #ff0000; color: #ff5555; }
+    100% { opacity: 0.4; text-shadow: 0 0 2px #ff3333; }
+  }
+  .critico-alert { color: #ff3333 !important; font-weight: bold; animation: alert-pulse 2s infinite ease-in-out; }
+
+  .about{display:grid;grid-template-columns:1fr;height:100%}
+  .about .body{padding:5vh 4vw;display:flex;flex-direction:column;justify-content:center;gap:18px;overflow-y:auto}
+  .about h3{font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(1.8rem,3.5vw,2.5rem);color:#00ff66;text-shadow:0 0 14px rgba(0,255,90,.4)}
+  .about p{color:#cdeed6;font-size:clamp(.95rem,1.25vw,1.1rem);line-height:1.7}
+  .pillars{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:10px}
+  .pillar{padding:12px 14px;border:1px solid rgba(0,255,90,.3);border-radius:10px;background:rgba(0,255,90,.04)}
+  .pillar b{font-family:'Orbitron',sans-serif;color:#00ff66;font-size:.85rem;letter-spacing:.15em;display:block;margin-bottom:4px}
+  .pillar span{font-size:.85rem;color:#9effb6}
+
+  .nav{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:10;display:flex;align-items:center;gap:14px;padding:10px 18px;border:1px solid #00ff66;background:rgba(0, 10, 4, 0.9);backdrop-filter:blur(8px);border-radius:4px;box-shadow:0 0 25px rgba(0,255,90,.2)}
+  .nav button{background:rgba(0, 40, 15, 0.3);border:1px solid rgba(0,255,90,.5);color:#00ff66;width:38px;height:38px;border-radius:2px;cursor:pointer;font-family:'Share Tech Mono',monospace;font-size:1.1rem;font-weight:bold;transition:all .2s}
+  .nav button:hover{background:#00ff66;color:#000000;box-shadow:0 0 15px #00ff66}
+  .counter{font-family:'Orbitron',sans-serif;color:#9effb6;letter-spacing:.2em;font-size:.85rem;min-width:60px;text-align:center}
+  
+  .fs{position:fixed;top:20px;right:20px;z-index:10;background:rgba(0,15,5,.7);border:1px solid rgba(0,255,90,.35);color:#00ff66;padding:8px 14px;border-radius:8px;font-family:'Orbitron',sans-serif;font-size:.75rem;letter-spacing:.2em;cursor:pointer;backdrop-filter:blur(8px)}
+  .fs:hover{background:rgba(0,255,90,.15)}
+  .progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,#00ff66,#7CFFA0);z-index:11;transition:width .5s ease;box-shadow:0 0 10px #00ff66}
+
+  @media (max-width:768px){
+    .pillars { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<canvas id="matrix"></canvas>
+<div class="vignette"></div>
+<div class="progress" id="progress"></div>
+<button class="fs" onclick="toggleFs()">⛶</button>
+
+<div class="deck" id="deck"></div>
+
+<div class="nav">
+  <button onclick="go(-1)">‹</button>
+  <span class="counter" id="counter">01 / 12</span>
+  <button onclick="go(1)">›</button>
+</div>
+
+<script>
+
+const topics = [
+  {
+    n:"01",
+    clase: "bg-ejercicio01",
+    t:"Sistema de Análisis de Ventas Multisucursal",
+    d:`<div class="data-container">
+        <p>Monitoreo y consolidación de transacciones financieras semanales en el entorno nacional mediante matrices y vectores estáticos.</p>
+        <table class="cyber-table">
+          <thead><tr><th>Sucursal</th><th>Total Semanal</th><th>Rendimiento Visual (Progreso)</th><th>% Part.</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Sucursal 1</td>
+              <td>S/. 3,069.00</td>
+              <td>
+                <div style="background:#001f08; border:1px solid rgba(0,255,90,0.3); height:14px; border-radius:3px; overflow:hidden;">
+                  <div style="background:linear-gradient(90deg, #00ff66, #7CFFA0); width:100%; height:100%;"></div>
+                </div>
+              </td>
+              <td><span style="color:#00ff66;">38.57%</span></td>
+            </tr>
+            <tr>
+              <td>Sucursal 2</td>
+              <td>S/. 2,453.00</td>
+              <td>
+                <div style="background:#001f08; border:1px solid rgba(0,255,90,0.3); height:14px; border-radius:3px; overflow:hidden;">
+                  <div style="background:linear-gradient(90deg, #00ff66, #7CFFA0); width:80%; height:100%;"></div>
+                </div>
+              </td>
+              <td><span style="color:#00ff66;">30.83%</span></td>
+            </tr>
+            <tr>
+              <td>Sucursal 3</td>
+              <td>S/. 2,434.00</td>
+              <td>
+                <div style="background:#001f08; border:1px solid rgba(0,255,90,0.3); height:14px; border-radius:3px; overflow:hidden;">
+                  <div style="background:linear-gradient(90deg, #00ff66, #7CFFA0); width:79%; height:100%;"></div>
+                </div>
+              </td>
+              <td><span style="color:#00ff66;">30.59%</span></td>
+            </tr>
+            <tr style="font-weight:bold; background:rgba(0,255,90,0.08);">
+              <td style="color:#00ff66;">TOTAL GENERAL</td>
+              <td style="color:#00ff66;">S/. 7,756.00</td>
+              <td><span style="color:#00ff66;">[ PROCESADO COMPLETO ]</span></td>
+              <td style="color:#00ff66;">100.00%</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="metrics-grid">
+          <div class="metric-card"><div class="label">Máximas Ventas</div><div class="val">Sucursal 1 (S/. 3,069.00)</div></div>
+          <div class="metric-card"><div class="label">Pico General Diario</div><div class="val">Viernes (S/. 1,416.00)</div></div>
+        </div>
+       </div>`
+  },
+  {
+    n:"02",
+    clase: "bg-ejercicio02",
+    t:"Sistema Inteligente de Inventario",
+    d:`<div class="data-container">
+        <p>Módulo de Gestión y Métricas de Almacén Tecnológico. Control automatizado de stock y alertas críticas mediante arreglos unidimensionales paralelos.</p>
+        <table class="cyber-table">
+          <thead><tr><th>Producto</th><th>Stock</th><th>Precio Unit.</th><th>Valor Total</th><th>Estado / Alerta</th></tr></thead>
+          <tbody>
+            <tr><td>Monitor Gamer 24"</td><td>12 unds.</td><td>S/. 750.00</td><td>S/. 9,000.00</td><td style="color:#00ff66;">✓ Estable</td></tr>
+            <tr><td>Teclado Mecánico RGB</td><td>5 unds.</td><td>S/. 180.00</td><td>S/. 900.00</td><td class="critico-alert">⚠ Stock Crítico (5)</td></tr>
+            <tr><td>Mouse Óptico Inalámbrico</td><td>25 unds.</td><td>S/. 90.00</td><td>S/. 2,250.00</td><td style="color:#00ff66;">✓ Estable</td></tr>
+            <tr><td>Memoria RAM 16GB</td><td>8 unds.</td><td>S/. 320.00</td><td>S/. 2,560.00</td><td class="critico-alert">⚠ Stock Crítico (8)</td></tr>
+          </tbody>
+        </table>
+        <div class="metrics-grid">
+          <div class="metric-card"><div class="label">Valor Total del Almacén</div><div class="val">S/. 14,710.00</div></div>
+          <div class="metric-card"><div class="label">Producto Más Costoso</div><div class="val">Monitor Gamer 24"</div></div>
+          <div class="metric-card"><div class="label">Menor Stock Crítico</div><div class="val">Teclado Mecánico (5 unds.)</div></div>
+        </div>
+       </div>`
+  },
+  {
+    n:"03",
+    clase: "bg-ejercicio03",
+    t:"Sistema de Análisis de Recursos Humanos",
+    d:`<div class="data-container">
+        <p>Gestión de Planillas, Costos Salariales por Área Operativa y optimización presupuestal mediante indexación de listas paralelas.</p>
+        <table class="cyber-table">
+          <thead><tr><th>Empleado</th><th>Área</th><th>Sueldo</th></tr></thead>
+          <tbody>
+            <tr><td>Carlos Mendoza</td><td>Sistemas</td><td>S/. 5,500.00</td></tr>
+            <tr><td>Ana Gabriel</td><td>Marketing</td><td>S/. 3,200.00</td></tr>
+            <tr><td>Luis Alvarado</td><td>Sistemas</td><td>S/. 4,800.00</td></tr>
+            <tr><td>Sofía Ramos</td><td>Finanzas</td><td>S/. 6,000.00</td></tr>
+            <tr><td>Pedro Castillo</td><td>Recursos Humanos</td><td>S/. 2,800.00</td></tr>
+          </tbody>
+        </table>
+        <div class="metrics-grid">
+          <div class="metric-card"><div class="label">Planilla Total Pagos</div><div class="val">S/. 22,300.00</div></div>
+          <div class="metric-card"><div class="label">Sueldo Promedio</div><div class="val">S/. 4,460.00</div></div>
+          <div class="metric-card"><div class="label">Mayor Gasto por Área</div><div class="val">Sistemas (S/. 10,300.00)</div></div>
+          <div class="metric-card"><div class="label">Líder / Menor Sueldo</div><div class="val">S. Ramos / P. Castillo</div></div>
+        </div>
+       </div>`
+  },
+  {
+    n:"04",
+    clase: "bg-ejercicio04",
+    t:"Sistema de Evaluación Académica",
+    d:`<div class="data-container">
+        <p>Procesamiento Estadístico de Calificaciones Finales, distribución porcentual de rendimiento y análisis de diferencias frente a la media métrica.</p>
+        <table class="cyber-table">
+          <thead><tr><th>Estudiante</th><th>Nota Final</th><th>Condición</th><th>Diferencia Promedio</th></tr></thead>
+          <tbody>
+            <tr><td>Luis Fernando</td><td>14.5</td><td style="color:#00ff66;">Aprobado</td><td>+1.6 pts</td></tr>
+            <tr><td>Maria Fe</td><td>8.0</td><td style="color:#ff3333;">Desaprobado</td><td>Nota Mínima (Bajo)</td></tr>
+            <tr><td>Kevin Joel</td><td>18.2</td><td style="color:#00ff66; font-weight:bold; text-shadow:0 0 5px #00ff66;">Aprobado</td><td>+5.3 pts (Excelencia)</td></tr>
+            <tr><td>Andrea Sofía</td><td>11.0</td><td style="color:#00ff66;">Aprobado</td><td>En la media</td></tr>
+            <tr><td>Gisela Ortiz</td><td>16.0</td><td style="color:#00ff66;">Aprobado</td><td>+3.1 pts</td></tr>
+          </tbody>
+        </table>
+        <div class="metrics-grid">
+          <div class="metric-card"><div class="label">Promedio Aula</div><div class="val">12.87</div></div>
+          <div class="metric-card"><div class="label">Aprobados (Nota >= 11)</div><div class="val">4 alumnos (66.67%)</div></div>
+          <div class="metric-card"><div class="label">Desaprobados</div><div class="val">2 alumnos (33.33%)</div></div>
+        </div>
+       </div>`
+  },
+  {
+    n:"05",
+    clase: "bg-ejercicio05",
+    t:"Sistema Comercial de Facturación",
+    d:`<div class="data-container">
+        <p>Módulo estructural para el cálculo dinámico de impuestos (IGV 18%), agregación en tiempo real a caja corporativa y emisión de reportes detallados con formato de impresión profesional.</p>
+        <div class="metrics-grid" style="grid-template-columns: 1fr;">
+          <div class="metric-card" style="border-color: #00ff66; box-shadow: 0 4px 12px rgba(0,255,90,0.1);">
+            <div class="label" style="color:#00ff66;">> Estructura Funcional de Procesamiento de Datos</div>
+            <div style="font-family: 'Share Tech Mono', monospace; font-size: 0.9rem; color: #9effb6; margin-top: 8px; line-height: 1.5;">
+              [Registro Entrada: Descripción del Item] ➔ [Cantidad Inyectada] ➔ [Cálculo Subtotal]<br>
+              [Fórmula Logística: Subtotal + IGV (18%) = Total Final Neto Facturado]
+            </div>
+          </div>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-card"><div class="label">Cálculo Impuestos</div><div class="val">IGV (18%) Automatizado</div></div>
+          <div class="metric-card"><div class="label">Métricas de Control</div><div class="val">Volumen e Ingreso por Item</div></div>
+        </div>
+       </div>`
+  },
+  {
+    n:"06",
+    clase: "bg-ejercicio06",
+    t:"Sistema de Análisis Financiero Anual",
+    d:`<div class="data-container">
+        <p>Evaluación de rendimiento histórico y cálculo preciso de variación porcentual mensual evolutiva para la toma de decisiones estratégicas.</p>
+        <table class="cyber-table" style="font-size:0.85rem;">
+          <thead><tr><th>Mes</th><th>Ingreso</th><th>Var. %</th><th>Mes</th><th>Ingreso</th><th>Var. %</th></tr></thead>
+          <tbody>
+            <tr><td>Ene</td><td>S/. 12,000</td><td>-</td><td>Jul</td><td>S/. 16,000</td><td style="color:#00ff66;">+3.2%</td></tr>
+            <tr><td>Feb</td><td>S/. 11,500</td><td style="color:#ff3333;">-4.2%</td><td>Ago</td><td>S/. 10,200</td><td style="color:#ff3333;">-36.3%</td></tr>
+            <tr><td>Mar</td><td>S/. 14,000</td><td style="color:#00ff66;">+21.7%</td><td>Sep</td><td>S/. 12,800</td><td style="color:#00ff66;">+25.5%</td></tr>
+            <tr><td>Abr</td><td>S/. 9,500</td><td style="color:#ff3333;">-32.1%</td><td>Oct</td><td>S/. 13,400</td><td style="color:#00ff66;">+4.7%</td></tr>
+            <tr><td>May</td><td>S/. 13,000</td><td style="color:#00ff66;">+36.8%</td><td>Nov</td><td>S/. 17,500</td><td style="color:#00ff66;">+30.6%</td></tr>
+            <tr><td>Jun</td><td>S/. 15,500</td><td style="color:#00ff66;">+19.2%</td><td>Dic</td><td>S/. 19,000</td><td style="color:#00ff66;">+8.6%</td></tr>
+          </tbody>
+        </table>
+        <div class="metrics-grid">
+          <div class="metric-card"><div class="label">Total Anual</div><div class="val">S/. 164,400.00</div></div>
+          <div class="metric-card"><div class="label">Mes Pico</div><div class="val">Diciembre (S/. 19,000)</div></div>
+          <div class="metric-card"><div class="label">Mes Valle</div><div class="val">Abril (S/. 9,500)</div></div>
+        </div>
+       </div>`
+  },
+  {
+    n:"07",
+    clase: "bg-ejercicio07",
+    t:"Sistema de Monitoreo de Atención al Cliente",
+    d:`<div class="data-container">
+        <p>Módulo analítico de tiempos de respuesta, eficiencia de canales de soporte y clasificación de criticidad de incidencias en colas de procesamiento.</p>
+        <table class="cyber-table">
+          <thead><tr><th>Cliente Registrado</th><th>Tiempo de Espera</th><th>Tipo de Gestión Asignada</th></tr></thead>
+          <tbody>
+            <tr><td>Rosa Aguilar</td><td>14.5 min</td><td>Estándar / Compleja</td></tr>
+            <tr><td>Juan Manuel / Diana Peralta</td><td>6.0 min / 8.5 min</td><td style="color:#00ff66;">Atención Rápida</td></tr>
+            <tr><td>Jorge Solís</td><td>22.0 min</td><td class="critico-alert">🚨 Espera Crítica (Alta)</td></tr>
+            <tr><td>Elena Ramos</td><td>5.0 min</td><td style="color:#00ff66;">Atención Ágil (Óptimo)</td></tr>
+          </tbody>
+        </table>
+        <div class="metrics-grid">
+          <div class="metrics-card"><div class="label">Tiempo Promedio Operación</div><div class="val">11.2 min</div></div>
+          <div class="metrics-card"><div class="label">Eficiencia de Canal (&lt;10 min)</div><div class="val">60.00% (3 Clientes)</div></div>
+        </div>
+       </div>`
+  },
+  {
+    n:"08",
+    clase: "bg-ejercicio08",
+    t:"Sistema de Control de Production Industrial",
+    d:`<div class="data-container">
+        <p>Matriz semanal de rendimiento y análisis avanzado de eficiencia de maquinaria pesada mediante ciclos analíticos anidados.</p>
+        <table class="cyber-table">
+          <thead><tr><th>Identificador Máquina</th><th>Producción Total Semanal</th><th>Clasificación de Rendimiento</th></tr></thead>
+          <tbody>
+            <tr><td>Máquina Alfa</td><td>730 unidades</td><td style="color:#00ff66;">✓ Estable</td></tr>
+            <tr><td>Máquina Beta</td><td>905 unidades</td><td style="color:#00ff66; font-weight:bold; text-shadow:0 0 5px #00ff66;">⚡ Pico de Eficiencia</td></tr>
+            <tr><td>Máquina Gamma</td><td>525 unidades</td><td class="critico-alert">🚨 Cuello de Botella</td></tr>
+            <tr><td>Máquina Delta / Kappa</td><td>690 / 823 unidades</td><td style="color:#00ff66;">✓ Estable</td></tr>
+          </tbody>
+        </table>
+        <div class="metrics-grid">
+          <div class="metric-card"><div class="label">Producción Promedio Global</div><div class="val">612.17 unidades / día</div></div>
+          <div class="metric-card"><div class="label">Días Sobre la Media</div><div class="val">Lun, Mar, Mié, Jue, Vie</div></div>
+        </div>
+       </div>`
+  },
+  {
+    n:"09",
+    clase: "bg-ejercicio09",
+    t:"Sistema Analítico de Ranking de Ventas",
+    d:`<div class="data-container">
+        <p>Algoritmo de ordenamiento paralelo de datos comerciales y mapeo de brecha de rendimiento bruto entre vendedores.</p>
+        <table class="cyber-table">
+          <thead><tr><th>Puesto</th><th>Vendedor Líder</th><th>Total Comercial</th><th>Métricas de Rendimiento</th></tr></thead>
+          <tbody>
+            <tr><td>1ro</td><td style="color:#00ff66; font-weight:bold;">Lucía Benavides</td><td>S/. 24,500.00</td><td>Líder Absoluto del Tablero</td></tr>
+            <tr><td>2do</td><td>Gabriela Arce</td><td>S/. 19,200.00</td><td>Rendimiento Alto</td></tr>
+            <tr><td>5to</td><td style="color:#ff3333;">Héctor Vega</td><td>S/. 8,400.00</td><td>Área de Mejora (Bajo)</td></tr>
+          </tbody>
+        </table>
+        <div class="metrics-grid">
+          <div class="metric-card"><div class="label">Brecha (Primero vs Último)</div><div class="val">S/. 16,100.00</div></div>
+          <div class="metric-card"><div class="label">Promedio General de Ventas</div><div class="val">S/. 12,180.00</div></div>
+        </div>
+       </div>`
+  },
+  {
+    n:"10",
+    clase: "bg-ejercicio10",
+    t:"Sistema Integrated Empresarial (ERP)",
+    d:`<div class="data-container">
+        <p>Módulo de centralización unificada. Interconexión total de inventarios, flujos de caja y personal en una sola consola de administración.</p>
+        <div class="metrics-grid">
+          <div class="metric-card"><div class="label">Total de Productos Almacén</div><div class="val">3 Tipos Registrados</div></div>
+          <div class="metric-card"><div class="label">Volumen Total de Ventas</div><div class="val">S/. 18,250.00</div></div>
+          <div class="metric-card"><div class="label">Fuerza Laboral Empleados</div><div class="val">2 Personas Activas</div></div>
+          <div class="metric-card"><div class="label">Cartera de Clientes</div><div class="val">2 Registros Activos</div></div>
+        </div>
+        <p style="font-size:0.85rem; color:#9effb6; text-align:center; margin-top:5px; font-weight:bold; text-shadow:0 0 5px rgba(0,255,90,0.3)">[ Requisitos de Sistema: Uso intensivo de arreglos unidimensionales, modularización completa y validaciones robustas ]</p>
+        </div>`
+  }
+];
+
+const deck = document.getElementById('deck');
+
+// Slide 1: Portada
+deck.insertAdjacentHTML('beforeend', `
+<section class="slide hero-slide active">
+  <div class="card">
+    <div class="brand">// TECHNOVA · DIGITAL</div>
+    <h1>ACTIVIDAD EVALUATIVA 6</h1>
+    <h2>Arreglos Unidimensionales Aplicados al Entorno Empresarial</h2>
+    <p class="meta">INTEGRANTE: TONY ROMERO VEGA <span class="blink"></span></p>
+    <p class="meta" style="opacity:.7;font-size:.8rem">//</p>
+  </div>
+</section>
+`);
+
+// Slide 2: Presentación Corporativa
+deck.insertAdjacentHTML('beforeend', `
+<section class="slide">
+  <div class="card">
+    <div class="about">
+      <div class="body">
+        <div class="brand">// ENTORNO NACIONAL</div>
+        <h3>TechNova Digital</h3>
+        <p>TechNova Digital es un ecosistema integrado de software empresarial diseñado para automatizar, auditar y procesar las operaciones críticas del sector nacional. Basado en la implementación óptima de estructuras de datos fijas y arreglos paralelos, el sistema unifica la inteligencia de inventarios, la gestión analítica de recursos humanos y el control transaccional multisucursal.</p>
+        <div class="pillars">
+          <div class="pillar"><b>COBERTURA MULTISUCURSAL</b><span>Procesamiento integrado de transacciones diarias descentralizadas.</span></div>
+          <div class="pillar"><b>CONTROL LOGÍSTICO</b><span>Monitoreo de stocks críticos y alertas tempranas en almacén.</span></div>
+          <div class="pillar"><b>AUDITORÍA SALARIAL</b><span>Optimización de planillas y cálculo estadístico por áreas de trabajo.</span></div>
+          <div class="pillar"><b>ANÁLISIS EVOLUTIVO</b><span>Mapeo de variaciones porcentuales e indicadores de rendimiento.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+`);
+
+// Inyección Dinámica Automatizada de los 10 ejercicios
+topics.forEach((x,i)=>{
+  deck.insertAdjacentHTML('beforeend', `
+  <section class="slide">
+    <div class="card ${x.clase}">
+      <div class="topic">
+        <div class="body">
+          <div class="num">// EJERCICIO ${x.n}</div>
+          <h3>${x.t}</h3>
+          <div>${x.d}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+  `);
+});
+
+// SLIDE FINAL CON CONTENEDOR INTEGRADO TOTALMENTE A PANTALLA COMPLETA
+deck.insertAdjacentHTML('beforeend', `
+<section class="slide hero-slide slide-final">
+ <video class="video-background" autoplay loop muted playsinline>
+    <source src="tu_video.mp4" type="video/mp4">
+    Tu navegador no soporta videos en HTML5.
+  </video>
+
+  <div class="video-overlay"></div>
+  
+  <div class="content-final">
+    <div class="brand" style="color:#ffffff; text-shadow:0 0 8px rgba(255,255,255,0.4); font-weight:700;">// TECHNOVA · DIGITAL</div>
+    <h1 style="font-size:clamp(2.5rem, 7vw, 4.8rem); text-shadow:0 0 20px rgba(0,255,90,0.8); margin:25px 0 10px;">¡GRACIAS POR SU ATENCIÓN!</h1>
+    <h2 style="color:#ffffff; font-size:1.4rem; letter-spacing:0.12em; text-shadow:0 0 10px rgba(0,0,0,0.9);">Innovación y tecnología para el futuro</h2>
+    <p class="meta" style="margin-top:50px; color:#00ff66; font-size:1.1rem; text-shadow:0 0 5px rgba(0,0,0,0.8);">Fin de la Presentación <span class="blink"></span></p>
+  </div>
+</section>
+`);
+
+const slides = document.querySelectorAll('.slide');
+const total = slides.length;
+let idx = 0;
+
+function show(i){
+  idx = (i+total)%total;
+  slides.forEach((s,k)=>s.classList.toggle('active',k===idx));
+  document.getElementById('counter').textContent = String(idx+1).padStart(2,'0')+' / '+String(total).padStart(2,'0');
+  document.getElementById('progress').style.width = ((idx+1)/total*100)+'%';
+}
+function go(d){show(idx+d)}
+function toggleFs(){
+  if(!document.fullscreenElement) document.documentElement.requestFullscreen();
+  else document.exitFullscreen();
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' ') go(1);
+  else if(e.key==='ArrowLeft') go(-1);
+  else if(e.key==='f'||e.key==='F') toggleFs();
+});
+show(0);
+
+// Matrix rain background script
+const canvas=document.getElementById('matrix'),ctx=canvas.getContext('2d');
+function resize(){canvas.width=innerWidth;canvas.height=innerHeight}
+resize();addEventListener('resize',resize);
+const chars='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ{}[];:<>/=+*';
+const fs=16;let cols=Math.floor(innerWidth/fs);let drops=Array(cols).fill(1);
+addEventListener('resize',()=>{cols=Math.floor(innerWidth/fs);drops=Array(cols).fill(1)});
+setInterval(()=>{
+  ctx.fillStyle='rgba(0,0,0,0.08)';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#00ff66';ctx.font=fs+'px monospace';
+  for(let i=0;i<drops.length;i++){
+    const t=chars[Math.floor(Math.random()*chars.length)];
+    ctx.fillText(t,i*fs,drops[i]*fs);
+    if(drops[i]*fs>canvas.height&&Math.random()>.975)drops[i]=0;
+    drops[i]++;
+  }
+},55);
+</script>
+</body>
+</html>
